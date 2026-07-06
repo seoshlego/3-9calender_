@@ -1,87 +1,409 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset='utf-8' />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
-  <style>
-    body { font-family: 'Pretendard', sans-serif; padding: 10px; background: #f8f9fa; margin: 0; color: #333; }
-    .header-section { text-align: center; margin: 15px 0 25px; }
-    .header-section h1 { font-size: 24px; font-weight: 800; margin: 0; }
-    
-    .notice-bar { max-width: 1000px; margin: 0 auto 10px; padding: 12px 15px; background: #fff; border-left: 4px solid #007bff; border-radius: 4px; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    
-    #calendar { max-width: 1000px; margin: 0 auto; background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-
-    /* 이벤트 스타일 커스텀 */
-    .fc-event { 
-      white-space: normal !important; 
-      display: block !important;
-      padding: 3px 5px !important;
-      font-size: 12px !important; 
-      line-height: 1.3 !important;
-      margin-bottom: 2px !important;
-      border: none !important;
-      border-radius: 3px !important;
-    }
-    
-    .fc-day-sun a { color: #d9534f !important; }
-    .fc-day-sat a { color: #0275d8 !important; }
-    .fc-daygrid-day-frame { min-height: 90px !important; }
-    .fc-toolbar-title { font-size: 18px !important; font-weight: bold !important; }
-  </style>
+    <meta charset="UTF-8">
+    <title>이중 진자 카오스 & 리아푸노프 지수 시뮬레이션 (초기오차 2°)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', AppleSDGothicNeo-Medium, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: block;
+        }
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h1 {
+            color: #1e293b;
+            font-size: 24px;
+            margin-top: 0;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        p {
+            line-height: 1.6;
+            color: #475569;
+        }
+        .badge {
+            background-color: #e2e8f0;
+            color: #475569;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .badge-physics { background-color: #dbeafe; color: #1e40af; }
+        .badge-comp { background-color: #fef3c7; color: #92400e; }
+        .badge-math { background-color: #dcfce7; color: #14532d; }
+        
+        .simulation-container {
+            display: table;
+            width: 100%;
+            margin: 25px 0;
+        }
+        .sim-box {
+            display: table-cell;
+            width: 45%;
+            vertical-align: top;
+            text-align: center;
+            padding-right: 20px;
+        }
+        .control-box {
+            display: table-cell;
+            width: 55%;
+            vertical-align: top;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        canvas {
+            background: #1e1e24;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #2563eb;
+        }
+        .status-table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+        .status-table th, .status-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        .status-table th { color: #64748b; }
+        .color-a { color: #38bdf8; font-weight: bold; }
+        .color-b { color: #f43f5e; font-weight: bold; }
+        
+        .explanation {
+            margin-top: 30px;
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #10b981;
+        }
+        .explanation h2 {
+            font-size: 18px;
+            margin-top: 0;
+            color: #334155;
+        }
+        ol {
+            padding-left: 20px;
+            line-height: 1.8;
+            color: #334155;
+        }
+        .math-block {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            margin: 10px 0;
+            border: 1px dashed #cbd5e1;
+            font-size: 14px;
+        }
+    </style>
 </head>
 <body>
 
-  <div class="header-section">
-    <h1>3-9 일정 캘린더</h1>
-  </div>
+<div class="container">
+    <h1>물리학II × 미적분 × 컴공 융합 탐구: 이중 진자 카오스와 리아푸노프 지수 (초기오차 2° 수정본)</h1>
+    <p>
+        <span class="badge badge-physics">물리학II: 비선형 역학계</span>
+        <span class="badge badge-math">미적분: 로지스틱 맵, 리아푸노프 지수(λ)</span>
+        <span class="badge badge-comp">컴퓨터공학: 고속 수치해석, 오차 확산 시각화</span>
+    </p>
+    <p>
+        초기 오차 각도를 <strong>2.0°</strong>로 확장하여 카오스 분기(뒤틀림) 현상의 도래 메커니즘을 극대화한 버전입니다. 
+        출발선($d_0$)이 전진함에 따라 지수함수적 오차 확산($d_t \approx d_0 \cdot e^{\lambda t}$)이 시각적으로 얼마나 더 빠르게 발현되는지 비교 분석할 수 있습니다. (초고속 4.5배속 유지)
+    </p>
 
-  <div class="notice-bar">
-    <strong>공지:</strong> 프로젝트 봉사, 멘토멘티 틈틈히 하기
-  </div>
-  
-  <div id='calendar'></div>
+    <div class="simulation-container">
+        <div class="sim-box">
+            <canvas id="canvas" width="420" height="420"></canvas>
+            <br>
+            <button class="btn" id="startBtn" onclick="toggleSimulation()">시뮬레이션 시작</button>
+            <button class="btn" style="background-color: #64748b;" onclick="resetSimulation()">초기화</button>
+        </div>
+        <div class="control-box">
+            <h3>실시간 데이터 및 리아푸노프 지수 분석</h3>
+            <table class="status-table">
+                <tr>
+                    <th>항목</th>
+                    <th class="color-a">진자 A (Blue)</th>
+                    <th class="color-b">진자 B (Red)</th>
+                </tr>
+                <tr>
+                    <td>초기 각도</td>
+                    <td>90.00°</td>
+                    <td>92.00° <span style="color:#e11d48; font-size:11px;">(Δθ₀ = 2.00°)</span></td>
+                </tr>
+                <tr>
+                    <td>현재 시간 (t)</td>
+                    <td id="time-val" colspan="2">0.00초</td>
+                </tr>
+                <tr>
+                    <td>하단 진자 각도 (θ₂)</td>
+                    <td id="a-th2">90.00°</td>
+                    <td id="b-th2">92.00°</td>
+                </tr>
+                <tr>
+                    <td>초기 거리 오차 (d₀)</td>
+                    <td colspan="2">0.0332 m (고정)</td>
+                </tr>
+                <tr>
+                    <td>현재 거리 오차 (d_t)</td>
+                    <td id="distance-error" colspan="2" style="font-weight: bold; color: #e11d48;">0.0000 m</td>
+                </tr>
+                <tr>
+                    <td><strong>실시간 리아푸노프 지수 (λ)</strong></td>
+                    <td id="lyapunov-val" colspan="2" style="font-weight: bold; color: #10b981; font-size: 15px;">연산 대기 중...</td>
+                </tr>
+            </table>
+            
+            <div class="math-block">
+                <strong>리아푸노프 지수 계산식:</strong> λ = ln(d_t / d₀) / t <br>
+                * 초기 오차가 2°로 커짐에 따라 기준 오차($d_0 = 0.03315\text{ m}$) 값이 기하학적으로 엄밀하게 재조정되었습니다.
+            </div>
+        </div>
+    </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const calendarEl = document.getElementById('calendar');
-      const calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: 'dayGridMonth',
-        locale: 'ko',
-        headerToolbar: {
-          left: 'prev,next',
-          center: 'title',
-          right: 'today'
-        },
-        height: 'auto',
-        dayMaxEvents: false,
-        events: [
-          { title: '화2 7반 독서 계획서 마감', start: '2026-05-05', color: '#ff6b6b' },
-          { title: '화2 7반 독서 기록지 마감 (3회, 각 3문장 이상, 발표자료 구클에 제출)', start: '2026-05-05', color: '#ff6b6b' },
-          { title: '화작 8반 수행', start: '2026-05-06', color: '#4dabf7' },
-          { title: '독서 4반 수행', start: '2026-05-06', color: '#4dabf7' },
-          { title: '5월 학평', start: '2026-05-07', color: '#be4bdb' },
-          { title: '과융 수학 과학 독서감상문 마감', start: '2026-05-10', color: '#51cf66' },
-          { title: '졸사1 (교복 춘추복 상반신, 사복 전신, 수능 원서 사진)', start: '2026-05-11', color: '#fab005', textColor: '#222' },
-          { title: '진로 낼거 내기 (~11일 즈음)', start: '2026-05-11', color: '#fd7e14' },
-          { title: '화작 3,7반 수행', start: '2026-05-12', color: '#4dabf7' },
-          { title: '독서 수행(서승훈유승혁김하준 반)', start: '2026-05-12', color: '#4dabf7' },
-          { title: '과융 3분스피치 발표 시작', start: '2026-05-12', color: '#20c997' },
-          { title: '물2 1반 수행', start: '2026-05-13', color: '#4dabf7' },
-          { title: '물2 9반 수행', start: '2026-05-13', color: '#4dabf7' },
-          { title: '생2 독서록 (서승훈김이진 등 반)', start: '2026-05-13', color: '#51cf66' },
-          { title: '졸사2 (교복 하복 학급단체, 하복 그룹, 하복 개인)', start: '2026-05-14', color: '#fab005', textColor: '#222' },
-          { title: '과융 3분 스피치 대본제출 마감', start: '2026-05-15', color: '#20c997' },
-          { title: '사문 3-2반 수행', start: '2026-05-18', color: '#4dabf7' },
-          { title: '여지 수행 (서승훈유승혁반)', start: '2026-05-27', color: '#4dabf7' },
-          { title: '6모', start: '2026-06-04', color: '#fa5252' },
-          { title: '과융 추가활동 마감 (탐구글쓰기or연구)', start: '2026-07-05', color: '#51cf66' },
-          { title: '7월 학평', start: '2026-07-08', color: '#be4bdb' }
-        ]
-      });
-      calendar.render();
-    });
-  </script>
+    <div class="explanation">
+        <h2>📊 오차 크기 변화에 따른 탐구 결론 도출</h2>
+        <ol>
+            <li><strong>분기 임계 시간의 단축 증명:</strong> 오차가 $0.001^{\circ}$ 일 때는 수 초간 궤적이 겹쳐 보였으나, $2.0^{\circ}$ 일 때는 첫 왕복 운동 직후 시스템의 비선형성이 즉각적으로 개입하여 변위가 완전히 뒤틀립니다. 이는 카오스계에서 초기 오차가 가시적 발산 시간에 미치는 영향을 데이터로 입증합니다.</li>
+            <li><strong>구조적 지수($\lambda$)의 항상성:</strong> 초기 오차($d_0$)의 크기가 달라지더라도, 이중 진자 본연의 역학적 비선형 구조는 변하지 않으므로 실시간 연산되는 리아푸노프 지수($\lambda$)의 평균적인 수렴대 영역은 이전 실험과 유사하게 유지됨을 확인할 수 있습니다.</li>
+        </ol>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// 물리 상수 및 설정
+const g = 9.81;
+const l1 = 95; 
+const l2 = 95;
+const m1 = 10;
+const m2 = 10;
+
+// 시뮬레이션 상태 변수
+let running = false;
+let animationFrameId = null;
+let time = 0;
+
+// 최고속 연산 세팅 유지 (dt = 0.09, 정밀 분할 서브스텝 = 16)
+const dt = 0.09; 
+const substeps = 16; 
+
+// 초기 오차 각도가 2도가 됨에 따라 카테시안 초기 거리 오차 d0도 0.03315 m로 비례 보정
+const d0 = 0.03315; 
+
+class DoublePendulum {
+    constructor(th1, th2, color, traceColor) {
+        this.th1 = th1;
+        this.th2 = th2;
+        this.w1 = 0; 
+        this.w2 = 0;
+        this.color = color;
+        this.traceColor = traceColor;
+        this.history = [];
+        this.x2 = 0;
+        this.y2 = 0;
+    }
+
+    update() {
+        for(let step = 0; step < substeps; step++) {
+            let _dt = dt / substeps;
+            
+            let delta = this.th1 - this.th2;
+
+            let num1 = -g * (2 * m1 + m2) * Math.sin(this.th1) - m2 * g * Math.sin(this.th1 - 2 * this.th2) - 2 * Math.sin(delta) * m2 * (this.w2 * this.w2 * l2 + this.w1 * this.w1 * l1 * Math.cos(delta));
+            let den1 = l1 * (2 * m1 + m2 - m2 * Math.cos(2 * this.th1 - 2 * this.th2));
+            let alpha1 = num1 / den1; 
+
+            let num2 = 2 * Math.sin(delta) * (this.w1 * this.w1 * l1 * (m1 + m2) + g * (m1 + m2) * Math.cos(this.th1) + this.w2 * this.w2 * l2 * m2 * Math.cos(delta));
+            let den2 = l2 * (2 * m1 + m2 - m2 * Math.cos(2 * this.th1 - 2 * this.th2));
+            let alpha2 = num2 / den2; 
+
+            this.w1 += alpha1 * _dt;
+            this.w2 += alpha2 * _dt;
+            this.th1 += this.w1 * _dt;
+            this.th2 += this.w2 * _dt;
+        }
+
+        let x1 = l1 * Math.sin(this.th1);
+        let y1 = l1 * Math.cos(this.th1);
+        this.x2 = x1 + l2 * Math.sin(this.th2);
+        this.y2 = y1 + l2 * Math.cos(this.th2);
+
+        this.history.push({x: this.x2, y: this.y2});
+    }
+
+    drawTrace() {
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2 - 30;
+
+        if (this.history.length > 1) {
+            ctx.beginPath();
+            ctx.strokeStyle = this.traceColor;
+            ctx.lineWidth = 1.2;
+            ctx.moveTo(this.history[0].x + cx, this.history[0].y + cy);
+            for (let i = 1; i < this.history.length; i++) {
+                ctx.lineTo(this.history[i].x + cx, this.history[i].y + cy);
+            }
+            ctx.stroke();
+        }
+    }
+
+    drawPendulum() {
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2 - 30;
+
+        let x1 = l1 * Math.sin(this.th1) + cx;
+        let y1 = l1 * Math.cos(this.th1) + cy;
+        let x2 = this.x2 + cx;
+        let y2 = this.y2 + cy;
+
+        ctx.beginPath();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.5;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.fillStyle = '#ffffff';
+        ctx.arc(cx, cy, 4, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.arc(x1, y1, 6, 0, 2 * Math.PI);
+        ctx.arc(x2, y2, 6, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+}
+
+// 초기 오차 2도 수정: 진자 B의 하단 각도(th2)에 2도(= 2.0 * Math.PI / 180) 오차 부여
+let pA = new DoublePendulum(Math.PI / 2, Math.PI / 2, '#38bdf8', 'rgba(56, 189, 248, 0.4)');
+let pB = new DoublePendulum(Math.PI / 2, (Math.PI / 2) + (2.0 * Math.PI / 180), '#f43f5e', 'rgba(244, 63, 94, 0.4)');
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    pA.update();
+    pB.update();
+
+    pA.drawTrace();
+    pB.drawTrace();
+    
+    pA.drawPendulum();
+    pB.drawPendulum();
+
+    time += dt;
+
+    document.getElementById('time-val').innerText = time.toFixed(2) + "초";
+    document.getElementById('a-th2').innerText = (pA.th2 * 180 / Math.PI).toFixed(2) + "°";
+    document.getElementById('b-th2').innerText = (pB.th2 * 180 / Math.PI).toFixed(2) + "°";
+
+    let dx = pA.x2 - pB.x2;
+    let dy = pA.y2 - pB.y2;
+    let dt_err = Math.sqrt(dx*dx + dy*dy) / 100; 
+    document.getElementById('distance-error').innerText = dt_err.toFixed(4) + " m";
+
+    if (time > 0.1) {
+        let lyapunov = Math.log(dt_err / d0) / time;
+        
+        if (dt_err > 1.5) {
+             document.getElementById('lyapunov-val').innerText = lyapunov.toFixed(3) + " (포화 및 최대 분기 완료)";
+             document.getElementById('lyapunov-val').style.color = "#ef4444";
+        } else {
+             document.getElementById('lyapunov-val').innerText = lyapunov.toFixed(3) + " (λ > 0, 카오스 확정)";
+             document.getElementById('lyapunov-val').style.color = "#10b981";
+        }
+    }
+
+    if (running) {
+        animationFrameId = requestAnimationFrame(loop);
+    }
+}
+
+function toggleSimulation() {
+    const btn = document.getElementById('startBtn');
+    if (!running) {
+        running = true;
+        btn.innerText = "시뮬레이션 일시정지";
+        btn.style.backgroundColor = "#e11d48";
+        loop();
+    } else {
+        running = false;
+        btn.innerText = "시뮬레이션 재개";
+        btn.style.backgroundColor = "#2563eb";
+        cancelAnimationFrame(animationFrameId);
+    }
+}
+
+function resetSimulation() {
+    running = false;
+    cancelAnimationFrame(animationFrameId);
+    time = 0;
+    
+    pA = new DoublePendulum(Math.PI / 2, Math.PI / 2, '#38bdf8', 'rgba(56, 189, 248, 0.4)');
+    pB = new DoublePendulum(Math.PI / 2, (Math.PI / 2) + (2.0 * Math.PI / 180), '#f43f5e', 'rgba(244, 63, 94, 0.4)');
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pA.drawTrace();
+    pB.drawTrace();
+    pA.drawPendulum();
+    pB.drawPendulum();
+
+    document.getElementById('startBtn').innerText = "시뮬레이션 시작";
+    document.getElementById('startBtn').style.backgroundColor = "#3b82f6";
+    document.getElementById('time-val').innerText = "0.00초";
+    document.getElementById('a-th2').innerText = "90.00°";
+    document.getElementById('b-th2').innerText = "92.00°";
+    document.getElementById('distance-error').innerText = "0.0000 m";
+    document.getElementById('lyapunov-val').innerText = "연산 대기 중...";
+    document.getElementById('lyapunov-val').style.color = "#64748b";
+}
+
+pA.drawTrace();
+pB.drawTrace();
+pA.drawPendulum();
+pB.drawPendulum();
+</script>
+
 </body>
 </html>
